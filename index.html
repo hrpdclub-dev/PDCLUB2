@@ -1,0 +1,780 @@
+<!doctype html>
+<html lang="th" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ระบบจัดการสมาชิก</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+        body {
+            box-sizing: border-box;
+            font-family: 'Noto Sans Thai', sans-serif;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        
+        .animate-fade-in {
+            animation: fadeIn 0.3s ease-out;
+        }
+        
+        .animate-slide-in {
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .input-focus {
+            transition: all 0.2s ease;
+        }
+        
+        .input-focus:focus {
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.3);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .member-card {
+            background: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%);
+            border: 1px solid rgba(102, 126, 234, 0.1);
+        }
+        
+        .status-active {
+            background: linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%);
+        }
+        
+        .status-inactive {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+        }
+        
+        .scrollbar-thin::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .scrollbar-thin::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        
+        .scrollbar-thin::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        
+        .modal-backdrop {
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+        }
+
+        .loading-spinner {
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 0.8s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full bg-gradient-to-br from-slate-50 to-slate-100">
+  <div id="app" class="h-full overflow-auto"><!-- Loading Screen -->
+   <div id="loading-screen" class="fixed inset-0 gradient-bg flex items-center justify-center z-50">
+    <div class="text-center text-white">
+     <div class="loading-spinner mx-auto mb-4"></div>
+     <p class="text-lg font-medium">กำลังโหลดระบบ...</p>
+    </div>
+   </div><!-- Login Screen -->
+   <div id="login-screen" class="hidden h-full flex items-center justify-center p-4">
+    <div class="w-full max-w-md">
+     <div class="bg-white rounded-3xl shadow-2xl overflow-hidden animate-fade-in">
+      <div class="gradient-bg p-8 text-center">
+       <div class="w-20 h-20 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-4">
+        <svg class="w-10 h-10 text-white" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+        </svg>
+       </div>
+       <h1 id="app-title" class="text-2xl font-bold text-white mb-2">ระบบจัดการสมาชิก</h1>
+       <p class="text-white/80 text-sm">กรุณ     ข้าสู่ระบบเพื่อดำเนินการต่อ</p>
+      </div>
+      <div class="p-8">
+       <form id="login-form" class="space-y-6">
+        <div><label class="block text-sm font-medium text-gray-700 mb-2">ชื่อผู้ใช้</label> <input type="text" id="username" placeholder="กรอกชื่อผู้ใช้" class="w-full px-4 py-3 border border-gray-200 rounded-xl input-focus focus:outline-none focus:border-indigo-500">
+        </div>
+        <div><label class="block text-sm font-medium text-gray-700 mb-2">รหัสผ่าน</label> <input type="password" id="password" placeholder="กรอกรหั   ผ่าน" class="w-full px-4 py-3 border border-gray-200 rounded-xl input-focus focus:outline-none focus:border-indigo-500">
+        </div>
+        <div id="login-error" class="hidden text-red-500 text-sm text-center p-3 bg-red-50 rounded-xl"></div><button type="submit" class="w-full py-3 btn-primary text-white font-semibold rounded-xl"> เข้าสู่ระบบ </button>
+       </form>
+      </div>
+     </div>
+    </div>
+   </div><!-- Main Dashboard -->
+   <div id="dashboard" class="hidden h-full flex flex-col"><!-- Header -->
+    <header class="gradient-bg text-white px-6 py-4 shadow-lg">
+     <div class="max-w-7xl mx-auto flex items-center justify-between">
+      <div>
+       <h1 id="dashboard-title" class="text-xl font-bold">ระบบจัดการสมาชิก</h1>
+       <p class="text-white/70 text-sm">ยินดีต้อนรับ, <span id="welcome-user">Admin</span></p>
+      </div>
+      <div class="flex items-center gap-3"><button id="refresh-btn" class="p-2 bg-white/20 rounded-xl hover:bg-white/30 transition" title="รีเฟรชข้อมูล">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg></button> <button id="logout-btn" class="flex items-center gap-2 px-4 py-2 bg-white/20 rounded-xl hover:bg-white/30 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+        </svg><span class="hidden sm:inline">ออกจากระบบ</span> </button>
+      </div>
+     </div>
+    </header><!-- Stats Bar -->
+    <div class="bg-white border-b px-6 py-4">
+     <div class="max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div class="bg-gradient-to-r from-indigo-500 to-purple-500 rounded-xl p-4 text-white">
+       <p class="text-white/70 text-xs">  มาชิก   ั้งห   ด</p>
+       <p id="total-members" class="text-2xl font-bold">0</p>
+      </div>
+      <div class="bg-gradient-to-r from-green-500 to-emerald-500 rounded-xl p-4 text-white">
+       <p class="text-white/70 text-xs">สมาชิกปัจจุบัน</p>
+       <p id="active-members" class="text-2xl font-bold">0</p>
+      </div>
+      <div class="bg-gradient-to-r from-orange-500 to-red-500 rounded-xl p-4 text-white">
+       <p class="text-white/70 text-xs">ออกจากสังกัด</p>
+       <p id="inactive-members" class="text-2xl font-bold">0</p>
+      </div>
+      <div class="bg-gradient-to-r from-blue-500 to-cyan-500 rounded-xl p-4 text-white">
+       <p class="text-white/70 text-xs">อัปเดตล่าสุด</p>
+       <p id="last-update" class="text-sm font-medium">-</p>
+      </div>
+     </div>
+    </div><!-- Main Content -->
+    <div class="flex-1 overflow-auto p-6">
+     <div class="max-w-7xl mx-auto"><!-- Tabs & Search -->
+      <div class="bg-white rounded-2xl shadow-sm p-4 mb-6">
+       <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex gap-2"><button id="tab-active" class="tab-btn active px-6 py-2 rounded-xl font-medium transition bg-indigo-500 text-white"> สมาชิกปัจจุบัน </button> <button id="tab-inactive" class="tab-btn px-6 py-2 rounded-xl font-medium transition bg-gray-100 text-gray-600 hover:bg-gray-200"> ออกจากสังกัด </button>
+        </div>
+        <div class="relative flex-1 max-w-md"><input type="text" id="search-input" placeholder="ค้นหาสมาชิก..." class="w-full px-4 py-2 pl-10 border border-gray-200 rounded-xl focus:outline-none focus:border-indigo-500 input-focus">
+         <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+         </svg>
+        </div>
+       </div>
+      </div><!-- Members Grid -->
+      <div id="members-empty" class="hidden text-center py-20">
+       <div class="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+        <svg class="w-10 h-10 text-gray-400" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+        </svg>
+       </div>
+       <h3 class="text-xl font-semibold text-gray-700 mb-2">ไม่พบข้อมูล  มาชิก</h3>
+       <p class="text-gray-500">ยังไม่มี  มาชิกในระบบ</p>
+      </div>
+      <div id="members-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"><!-- Member cards will be rendered here -->
+      </div>
+     </div>
+    </div>
+   </div><!-- Member Detail Modal -->
+   <div id="member-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-2xl w-full max-h-[90%] overflow-hidden animate-fade-in">
+     <div class="gradient-bg p-6 text-white relative"><button id="close-modal-btn" class="absolute top-4 right-4 p-2 bg-white/20 rounded-full hover:bg-white/30 transition">
+       <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+       </svg></button>
+      <div class="flex items-center gap-4">
+       <div id="modal-avatar" class="w-20 h-20 bg-white/20 rounded-full flex items-center justify-center text-3xl font-bold overflow-hidden flex-shrink-0">
+        -
+       </div>
+       <div>
+        <h2 id="modal-name" class="text-2xl font-bold">ชื่อสมาชิก</h2>
+        <p id="modal-id" class="text-white/70">ID: -</p>
+       </div>
+      </div>
+     </div>
+     <div id="modal-content" class="p-6 overflow-auto max-h-[50vh] scrollbar-thin"><!-- Member details will be rendered here -->
+     </div>
+     <div class="flex gap-2 p-4 border-t bg-gray-50 flex-wrap"><button id="edit-btn" class="flex-1 min-w-40 px-3 py-2 bg-blue-500 hover:bg-blue-600 text-white text-sm rounded-lg font-medium transition"> ✏️ แก้ไข </button> <button id="delete-btn" class="flex-1 min-w-40 px-3 py-2 bg-red-500 hover:bg-red-600 text-white text-sm rounded-lg font-medium transition"> 🗑️ ลบ </button>
+     </div>
+    </div>
+   </div><!-- Edit Modal -->
+   <div id="edit-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90%] overflow-hidden animate-fade-in">
+     <div class="gradient-bg p-4 text-white">
+      <h2 class="text-xl font-bold">แก้ไขข้อมูล</h2>
+     </div>
+     <div id="edit-content" class="p-4 overflow-auto max-h-[65vh] scrollbar-thin"><!-- Edit form will be rendered here -->
+     </div>
+     <div class="flex gap-2 p-3 border-t bg-gray-50"><button id="cancel-edit-btn" class="flex-1 px-3 py-2 bg-gray-300 hover:bg-gray-400 text-gray-800 rounded-lg text-sm font-medium transition"> ยกเลิก </button> <button id="save-edit-btn" class="flex-1 px-3 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg text-sm font-medium transition"> 💾 บันทึก </button>
+     </div>
+    </div>
+   </div><!-- Delete Confirmation Modal -->
+   <div id="delete-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full animate-fade-in">
+     <div class="p-6">
+      <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+       <svg class="w-8 h-8 text-red-600" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+       </svg>
+      </div>
+      <h3 class="text-xl font-bold text-gray-800 text-center mb-2">ยืนยันการลบ</h3>
+      <p class="text-gray-600 text-center mb-6">คุณแน่ใจว่าต้องการลบ <span id="delete-member-name" class="font-semibold">สมาชิก</span> ออกจากสังกัด?</p>
+      <div class="flex gap-3"><button id="cancel-delete-btn" class="flex-1 px-4 py-3 bg-gray-300 hover:bg-gray-400 text-gray-800 rounded-xl font-medium transition"> ยกเลิก </button> <button id="confirm-delete-btn" class="flex-1 px-4 py-3 bg-red-500 hover:bg-red-600 text-white rounded-xl font-medium transition"> ลบออกจากสังกัด </button>
+      </div>
+     </div>
+    </div>
+   </div><!-- Success Notification -->
+   <div id="success-notification" class="fixed top-4 right-4 hidden z-50 bg-green-500 text-white px-6 py-3 rounded-xl shadow-lg animate-fade-in">
+    ✅ <span id="success-message">บันทึกเสร็จแล้ว</span>
+   </div>
+  </div>
+  <script>
+        const CONFIG = {
+            SHEET_ID: '18NpUVcKWB-cQWnKUl7kMTFwnIQK05vcgTwhkFsRGxzg',
+            ACTIVE_SHEET_NAME: 'สมาชิก2',
+            INACTIVE_SHEET_NAME: 'ออกจากสังกัด'
+        };
+
+        const state = {
+            isLoggedIn: false,
+            currentUser: null,
+            activeMembers: [],
+            inactiveMembers: [],
+            currentTab: 'active',
+            selectedMember: null,
+            searchQuery: '',
+            editingData: {}
+        };
+
+        function getCsvUrl(sheetName) {
+            return `https://docs.google.com/spreadsheets/d/${CONFIG.SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(sheetName)}`;
+        }
+
+        function parseCSV(str) {
+            const arr = [];
+            let quote = false;
+            let col = 0, row = 0;
+            for (let c = 0; c < str.length; c++) {
+                let cc = str[c], nc = str[c + 1];
+                arr[row] = arr[row] || [];
+                arr[row][col] = arr[row][col] || '';
+                if (cc === '"' && quote && nc === '"') { arr[row][col] += cc; ++c; continue; }
+                if (cc === '"') { quote = !quote; continue; }
+                if (cc === ',' && !quote) { ++col; continue; }
+                if (cc === '\r' && nc === '\n' && !quote) { ++row; col = 0; ++c; continue; }
+                if (cc === '\n' && !quote) { ++row; col = 0; continue; }
+                if (cc === '\r' && !quote) { ++row; col = 0; continue; }
+                arr[row][col] += cc;
+            }
+            return arr;
+        }
+
+        function processImageUrl(url) {
+            if (!url) return '';
+            const cleanUrl = url.trim();
+            if (cleanUrl.includes('drive.google.com') || cleanUrl.includes('docs.google.com')) {
+                const idMatch = cleanUrl.match(/[-\w]{25,}/);
+                if (idMatch) return `https://drive.google.com/thumbnail?id=${idMatch[0]}&sz=w200`;
+            }
+            return cleanUrl;
+        }
+
+        function getInitials(name) {
+            if (!name) return '?';
+            const parts = name.trim().split(' ');
+            if (parts.length >= 2) {
+                return (parts[0][0] + parts[1][0]).toUpperCase();
+            }
+            return name.substring(0, 2).toUpperCase();
+        }
+
+        function showScreen(screenId) {
+            document.getElementById('loading-screen').classList.add('hidden');
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('dashboard').classList.add('hidden');
+            document.getElementById(screenId).classList.remove('hidden');
+        }
+
+        async function handleLogin(username, password) {
+            if (username && password) {
+                state.isLoggedIn = true;
+                state.currentUser = username;
+                document.getElementById('welcome-user').textContent = username;
+                showScreen('dashboard');
+                await loadMembers();
+                return true;
+            }
+            return false;
+        }
+
+        function handleLogout() {
+            state.isLoggedIn = false;
+            state.currentUser = null;
+            state.activeMembers = [];
+            state.inactiveMembers = [];
+            showScreen('login-screen');
+        }
+
+        async function loadMembers() {
+            try {
+                const activeResponse = await fetch(getCsvUrl(CONFIG.ACTIVE_SHEET_NAME));
+                const inactiveResponse = await fetch(getCsvUrl(CONFIG.INACTIVE_SHEET_NAME));
+
+                const activeData = await activeResponse.text();
+                const inactiveData = await inactiveResponse.text();
+
+                state.activeMembers = parseMembers(activeData, true);
+                state.inactiveMembers = parseMembers(inactiveData, false);
+
+                updateStats();
+                renderMembers();
+                document.getElementById('last-update').textContent = new Date().toLocaleTimeString('th-TH');
+            } catch (error) {
+                console.error('Error loading members:', error);
+                alert('เกิดข้อผิดพลาดในการโหลดข     อมูล: ' + error.message);
+            }
+        }
+
+        function parseMembers(csvData, isActive) {
+            const rows = parseCSV(csvData);
+            if (rows.length < 2) return [];
+
+            const members = [];
+            for (let i = 1; i < rows.length; i++) {
+                const row = rows[i];
+                if (!row || row.length === 0 || !row[0]) continue;
+
+                const member = {
+                    memberId: row[0] || '',
+                    nickname: row[1] || '',
+                    litmatchName: row[2] || '',
+                    age: row[8] || '',
+                    gender: row[3] || '',
+                    birthdate: row[7] || '',
+                    lineId: row[6] || '',
+                    phone: row[5] || '',
+                    litmatchId: row[4] || '',
+                    province: row[9] || '',
+                    detail_B: row[1] || '',
+                    detail_C: row[2] || '',
+                    detail_D: row[4] || '',
+                    detail_E: row[2] || '',
+                    detail_F: row[6] || '',
+                    detail_G: row[5] || '',
+                    detail_H: row[7] || '',
+                    detail_I: row[8] || '',
+                    detail_J: row[3] || '',
+                    detail_K: isActive ? 'สมาชิก' : 'ออกจากสังกัด',
+                    detail_L: row[9] || '',
+                    detail_M: row[10] || '',
+                    detail_O: row[12] || '',
+                    detail_P: row[13] || '',
+                    imageUrl: processImageUrl(row[16] || ''),
+                    isActive: isActive
+                };
+                members.push(member);
+            }
+
+            return members;
+        }
+
+        function updateStats() {
+            document.getElementById('total-members').textContent = state.activeMembers.length + state.inactiveMembers.length;
+            document.getElementById('active-members').textContent = state.activeMembers.length;
+            document.getElementById('inactive-members').textContent = state.inactiveMembers.length;
+        }
+
+        function renderMembers() {
+            const grid = document.getElementById('members-grid');
+            const members = state.currentTab === 'active' ? state.activeMembers : state.inactiveMembers;
+            
+            const filteredMembers = members.filter(m => {
+                if (!state.searchQuery) return true;
+                const query = state.searchQuery.toLowerCase();
+                return (m.nickname?.toLowerCase().includes(query)) ||
+                       (m.litmatchName?.toLowerCase().includes(query)) ||
+                       (m.phone?.includes(query)) ||
+                       (m.province?.toLowerCase().includes(query)) ||
+                       (m.memberId?.includes(query));
+            });
+
+            if (filteredMembers.length === 0) {
+                grid.innerHTML = '';
+                document.getElementById('members-empty').classList.remove('hidden');
+                return;
+            }
+
+            document.getElementById('members-empty').classList.add('hidden');
+            grid.innerHTML = filteredMembers.map(member => {
+                const initials = getInitials(member.nickname || member.litmatchName);
+                const uniqueId = 'card-' + Math.random().toString(36).substr(2, 9);
+                
+                return `
+                    <div class="member-card rounded-2xl overflow-hidden card-hover cursor-pointer" onclick="openMemberModal('${member.memberId}')">
+                        <div class="h-48 bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center overflow-hidden relative">
+                            ${member.imageUrl ? `
+                                <img id="${uniqueId}" 
+                                     src="${member.imageUrl}" 
+                                     alt="${member.litmatchName || member.nickname}" 
+                                     class="w-full h-full object-cover"
+                                     loading="lazy"
+                                     onload="this.style.opacity='1'"
+                                     onerror="document.getElementById('${uniqueId}').style.display='none'; document.getElementById('${uniqueId}-fallback').style.display='flex';"
+                                     style="opacity: 0; transition: opacity 0.3s;">
+                                <div id="${uniqueId}-fallback" class="absolute inset-0 flex items-center justify-center text-white text-3xl font-bold" style="display: none;">
+                                    ${initials}
+                                </div>
+                            ` : `
+                                <div class="w-full h-full flex items-center justify-center text-white text-3xl font-bold">
+                                    ${initials}
+                                </div>
+                            `}
+                        </div>
+                        <div class="p-4">
+                            <h3 class="font-semibold text-gray-800 truncate text-base">${member.litmatchName || 'ไม่ระบุชื่อ'}</h3>
+                            <p class="text-sm text-gray-600 mt-1 truncate">${member.gender || '-'}</p>
+                            <div class="flex items-center gap-1 text-gray-500 mt-2">
+                                <span>🆔</span>
+                                <p class="text-sm truncate">${member.litmatchId || '-'}</p>
+                            </div>
+                            <div class="flex items-center justify-between mt-3">
+                                <span class="px-3 py-1 text-xs font-medium rounded-full ${member.isActive ? 'status-active text-green-800' : 'status-inactive text-orange-800'}">
+                                    ${member.isActive ? 'ปัจจุบัน' : 'ออกจากสังกัด'}
+                                </span>
+                                <span class="text-xs text-gray-500">ID: ${member.memberId || '-'}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function createDetailItem(label, value, emoji) {
+            return `
+                <div class="bg-gray-50 rounded-lg p-3 border-l-4 border-indigo-400">
+                    <p class="text-xs text-gray-600 mb-1">${emoji} ${label}</p>
+                    <p class="text-sm font-semibold text-gray-800">${value || '-'}</p>
+                </div>
+            `;
+        }
+
+        function openMemberModal(memberId) {
+            let members = state.currentTab === 'active' ? state.activeMembers : state.inactiveMembers;
+            const member = members.find(m => m.memberId === memberId);
+            
+            if (!member) return;
+            
+            state.selectedMember = member;
+
+            const avatarDiv = document.getElementById('modal-avatar');
+            const initials = getInitials(member.nickname || member.litmatchName);
+            const uniqueId = 'modal-' + Math.random().toString(36).substr(2, 9);
+            
+            if (member.imageUrl) {
+                avatarDiv.innerHTML = `
+                    <img id="${uniqueId}" 
+                         src="${member.imageUrl}" 
+                         alt="${member.litmatchName || member.nickname}" 
+                         class="w-full h-full object-cover"
+                         loading="lazy"
+                         onload="this.style.opacity='1'"
+                         onerror="document.getElementById('${uniqueId}').style.display='none'; document.getElementById('${uniqueId}-fallback').style.display='flex';"
+                         style="opacity: 0; transition: opacity 0.3s;">
+                    <div id="${uniqueId}-fallback" class="absolute inset-0 flex items-center justify-center text-white text-3xl font-bold" style="display: none;">
+                        ${initials}
+                    </div>
+                `;
+            } else {
+                avatarDiv.innerHTML = `<span class="text-3xl font-bold text-white">${initials}</span>`;
+            }
+
+            document.getElementById('modal-name').textContent = member.nickname || member.litmatchName || 'ไม่ระบุชื่อ';
+            document.getElementById('modal-id').textContent = `ID: ${member.memberId || '-'}`;
+            
+            document.getElementById('modal-content').innerHTML = `
+                <div class="grid grid-cols-1 gap-4">
+                    ${createDetailItem('รหัสสมาชิก', member.detail_B, '🆔')}
+                    ${createDetailItem('ชื่  เล่  ', member.detail_C, '👤')}
+                    ${createDetailItem('ID LITMATCH', member.detail_D, '📱')}
+                    ${createDetailItem('ชื่อ LITMATCH', member.detail_E, '👔')}
+                    ${createDetailItem('ID LINE', member.detail_F, '💬')}
+                    ${createDetailItem('เบอร์โทรศัพท์', member.detail_G, '  ️')}
+                    ${createDetailItem('  ันเกิด', member.detail_H, '  ')}
+                    ${createDetailItem('อาย   ', member.detail_I, '🎂')}
+                    ${createDetailItem('เพศ', member.detail_J, '👫')}
+                    ${createDetailItem('สถานะ', member.detail_K, '✅')}
+                    ${createDetailItem('จังหวัด', member.detail_L, '📍')}
+                    ${createDetailItem('รสนิยมทางเพศ', member.detail_M, '❤️')}
+                    ${createDetailItem('ความสามารถพิเศษ', member.detail_O, '⭐')}
+                    ${createDetailItem('เหตุผลที   อยากเข้าสังกัด', member.detail_P, '📝')}
+                </div>
+            `;
+            
+            document.getElementById('member-modal').classList.remove('hidden');
+        }
+
+        function closeMemberModal() {
+            document.getElementById('member-modal').classList.add('hidden');
+        }
+
+        function switchTab(tab) {
+            state.currentTab = tab;
+            state.searchQuery = '';
+            document.getElementById('search-input').value = '';
+            
+            document.getElementById('tab-active').classList.toggle('bg-indigo-500', tab === 'active');
+            document.getElementById('tab-active').classList.toggle('text-white', tab === 'active');
+            document.getElementById('tab-active').classList.toggle('bg-gray-100', tab !== 'active');
+            document.getElementById('tab-active').classList.toggle('text-gray-600', tab !== 'active');
+            
+            document.getElementById('tab-inactive').classList.toggle('bg-indigo-500', tab === 'inactive');
+            document.getElementById('tab-inactive').classList.toggle('text-white', tab === 'inactive');
+            document.getElementById('tab-inactive').classList.toggle('bg-gray-100', tab !== 'inactive');
+            document.getElementById('tab-inactive').classList.toggle('text-gray-600', tab !== 'inactive');
+            
+            renderMembers();
+        }
+
+        function openEditModal() {
+            if (!state.selectedMember) return;
+            const member = state.selectedMember;
+            
+            state.editingData = {
+                memberId: member.memberId || '',
+                nickname: member.nickname || '',
+                litmatchName: member.litmatchName || '',
+                litmatchId: member.litmatchId || '',
+                phone: member.phone || '',
+                lineId: member.lineId || '',
+                gender: member.gender || '',
+                birthdate: member.birthdate || '',
+                age: member.age || '',
+                province: member.province || '',
+                detail_M: member.detail_M || '',
+                detail_O: member.detail_O || '',
+                detail_P: member.detail_P || ''
+            };
+            
+            document.getElementById('edit-content').innerHTML = `
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">🆔 รหัสสมาชิก</label>
+                        <input type="text" id="edit-memberId" value="${state.editingData.memberId}" disabled
+                            class="w-full px-3 py-2 border border-gray-200 rounded-lg bg-gray-100 text-gray-600 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">👤 ชื่อเล่น</label>
+                        <input type="text" id="edit-nickname" value="${state.editingData.nickname}" 
+                            class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:border-indigo-500 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">👔 ชื่อ LITMATCH</label>
+                        <input type="text" id="edit-litmatchName" value="${state.editingData.litmatchName}" 
+                            class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:border-indigo-500 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">📱 ID LITMATCH</label>
+                        <input type="text" id="edit-litmatchId" value="${state.editingData.litmatchId}" 
+                            class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:border-indigo-500 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">☎️ เบอร์โทรศัพท์</label>
+                        <input type="text" id="edit-phone" value="${state.editingData.phone}" 
+                            class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:border-indigo-500 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">💬 ID LINE</label>
+                        <input type="text" id="edit-lineId" value="${state.editingData.lineId}" 
+                            class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:border-indigo-500 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">👫 เพศ</label>
+                        <input type="text" id="edit-gender" value="${state.editingData.gender}" 
+                            class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:border-indigo-500 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">🎂 วันเกิด</label>
+                        <input type="text" id="edit-birthdate" value="${state.editingData.birthdate}" 
+                            class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:border-indigo-500 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">🎂 อายุ</label>
+                        <input type="text" id="edit-age" value="${state.editingData.age}" 
+                            class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:border-indigo-500 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">📍 จังหวัด</label>
+                        <input type="text" id="edit-province" value="${state.editingData.province}" 
+                            class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:border-indigo-500 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">❤️ รสนิยมทางเพศ</label>
+                        <input type="text" id="edit-detail_M" value="${state.editingData.detail_M}" 
+                            class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:border-indigo-500 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">⭐ ความสามารถพิเศษ</label>
+                        <textarea id="edit-detail_O" rows="2"
+                            class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:border-indigo-500 text-sm">${state.editingData.detail_O}</textarea>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">📝 เหตุผลที่อยากเข้าสังกัด</label>
+                        <textarea id="edit-detail_P" rows="2"
+                            class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:border-indigo-500 text-sm">${state.editingData.detail_P}</textarea>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('member-modal').classList.add('hidden');
+            document.getElementById('edit-modal').classList.remove('hidden');
+        }
+
+        function closeEditModal() {
+            document.getElementById('edit-modal').classList.add('hidden');
+            if (state.selectedMember) {
+                openMemberModal(state.selectedMember.memberId);
+            }
+        }
+
+        function saveEdits() {
+            state.editingData.nickname = document.getElementById('edit-nickname').value;
+            state.editingData.litmatchName = document.getElementById('edit-litmatchName').value;
+            state.editingData.litmatchId = document.getElementById('edit-litmatchId').value;
+            state.editingData.phone = document.getElementById('edit-phone').value;
+            state.editingData.lineId = document.getElementById('edit-lineId').value;
+            state.editingData.gender = document.getElementById('edit-gender').value;
+            state.editingData.birthdate = document.getElementById('edit-birthdate').value;
+            state.editingData.age = document.getElementById('edit-age').value;
+            state.editingData.province = document.getElementById('edit-province').value;
+            state.editingData.detail_M = document.getElementById('edit-detail_M').value;
+            state.editingData.detail_O = document.getElementById('edit-detail_O').value;
+            state.editingData.detail_P = document.getElementById('edit-detail_P').value;
+
+            // Update in memory
+            if (state.selectedMember) {
+                Object.assign(state.selectedMember, state.editingData);
+            }
+
+            showSuccessMessage('บันทึกข้อมูลสำเร็จ ✅');
+            closeEditModal();
+        }
+
+        function openDeleteModal() {
+            if (!state.selectedMember) return;
+            document.getElementById('delete-member-name').textContent = state.selectedMember.litmatchName || state.selectedMember.nickname;
+            document.getElementById('member-modal').classList.add('hidden');
+            document.getElementById('delete-modal').classList.remove('hidden');
+        }
+
+        function closeDeleteModal() {
+            document.getElementById('delete-modal').classList.add('hidden');
+            if (state.selectedMember) {
+                openMemberModal(state.selectedMember.memberId);
+            }
+        }
+
+        function confirmDelete() {
+            if (!state.selectedMember) return;
+
+            // Remove from active members
+            const activeIndex = state.activeMembers.findIndex(m => m.memberId === state.selectedMember.memberId);
+            if (activeIndex !== -1) {
+                const deletedMember = state.activeMembers.splice(activeIndex, 1)[0];
+                deletedMember.isActive = false;
+                state.inactiveMembers.push(deletedMember);
+            }
+
+            updateStats();
+            showSuccessMessage('ลบออกจากสังกัดเสร็จแล้ว ✅');
+            closeDeleteModal();
+            closeMemberModal();
+            switchTab('inactive');
+            renderMembers();
+        }
+
+        function showSuccessMessage(message) {
+            const notification = document.getElementById('success-notification');
+            document.getElementById('success-message').textContent = message;
+            notification.classList.remove('hidden');
+            setTimeout(() => {
+                notification.classList.add('hidden');
+            }, 3000);
+        }
+
+        // Event Listeners
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            
+            if (!username || !password) {
+                document.getElementById('login-error').textContent = 'กรุณากรอกข้อมูลให้ครบ';
+                document.getElementById('login-error').classList.remove('hidden');
+                return;
+            }
+            
+            const success = await handleLogin(username, password);
+            if (!success) {
+                document.getElementById('login-error').textContent = 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง';
+                document.getElementById('login-error').classList.remove('hidden');
+            }
+        });
+
+        document.getElementById('logout-btn').addEventListener('click', handleLogout);
+        document.getElementById('refresh-btn').addEventListener('click', loadMembers);
+        document.getElementById('tab-active').addEventListener('click', () => switchTab('active'));
+        document.getElementById('tab-inactive').addEventListener('click', () => switchTab('inactive'));
+        document.getElementById('close-modal-btn').addEventListener('click', closeMemberModal);
+        
+        document.getElementById('search-input').addEventListener('input', (e) => {
+            state.searchQuery = e.target.value;
+            renderMembers();
+        });
+
+        document.getElementById('member-modal').addEventListener('click', (e) => {
+            if (e.target === e.currentTarget) closeMemberModal();
+        });
+
+        // Edit and Delete Event Listeners
+        document.getElementById('edit-btn').addEventListener('click', openEditModal);
+        document.getElementById('delete-btn').addEventListener('click', openDeleteModal);
+        document.getElementById('cancel-edit-btn').addEventListener('click', closeEditModal);
+        document.getElementById('save-edit-btn').addEventListener('click', saveEdits);
+        document.getElementById('cancel-delete-btn').addEventListener('click', closeDeleteModal);
+        document.getElementById('confirm-delete-btn').addEventListener('click', confirmDelete);
+        document.getElementById('edit-modal').addEventListener('click', (e) => {
+            if (e.target === e.currentTarget) closeEditModal();
+        });
+        document.getElementById('delete-modal').addEventListener('click', (e) => {
+            if (e.target === e.currentTarget) closeDeleteModal();
+        });
+
+        // Initialize
+        setTimeout(() => {
+            showScreen('login-screen');
+        }, 1000);
+    </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9c1dcf1f47c27331',t:'MTc2OTA3MTg4Mi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
